@@ -1,8 +1,10 @@
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts } from '../../styling/theme';
+import { fonts, type Colors } from '../../styling/theme';
+import { useThemedStyles } from '../../styling/useTheme';
 import PaperSheet from '../paperSheet';
 
 export default function EmptyQuestOptions() {
+  const styles = useThemedStyles(makeStyles);
   return (
     <View style={styles.wrapper}>
       <PaperSheet seed="next-empty" style={styles.paper}>
@@ -18,7 +20,7 @@ export default function EmptyQuestOptions() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   // same breathing room as the other notes so the tilt isn't clipped
   wrapper: {
     marginTop: 16,
@@ -39,7 +41,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: colors.seal,
     borderWidth: 2,
-    borderColor: '#5A1D1A',
+    borderColor: colors.pinEdge,
   },
   title: {
     color: colors.text,

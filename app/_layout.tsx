@@ -17,14 +17,15 @@ import { useMilestones } from '../src/storage/milestoneStorage';
 import { useProgress } from '../src/storage/questStorage';
 import { useUser } from '../src/storage/userStorage';
 
-import { colors } from '../src/styling/theme';
+import { useTheme, useThemePreference } from '../src/styling/useTheme';
 
 function useStoresHydrated() {
 	const [hydrated, setHydrated] = useState(
 		() =>
 			useUser.persist.hasHydrated() &&
 			useProgress.persist.hasHydrated() &&
-			useMilestones.persist.hasHydrated(),
+			useMilestones.persist.hasHydrated() &&
+			useThemePreference.persist.hasHydrated(),
 	);
 
 	useEffect(() => {
@@ -36,17 +37,20 @@ function useStoresHydrated() {
 			setHydrated(
 				useUser.persist.hasHydrated() &&
 					useProgress.persist.hasHydrated() &&
-					useMilestones.persist.hasHydrated(),
+					useMilestones.persist.hasHydrated() &&
+					useThemePreference.persist.hasHydrated(),
 			);
 		};
 		const unsubscribeUser = useUser.persist.onFinishHydration(updateHydration);
 		const unsubscribeProgress = useProgress.persist.onFinishHydration(updateHydration);
 		const unsubscribeMilestones = useMilestones.persist.onFinishHydration(updateHydration);
+		const unsubscribeTheme = useThemePreference.persist.onFinishHydration(updateHydration);
 
 		return () => {
 			unsubscribeUser();
 			unsubscribeProgress();
 			unsubscribeMilestones();
+			unsubscribeTheme();
 		};
 	}, []);
 
@@ -54,6 +58,7 @@ function useStoresHydrated() {
 }
 
 export default function RootLayout() {
+  const { colors } = useTheme();
 	const [interLoaded, interError] = useInterFonts({
 		Inter_400Regular,
 		Inter_500Medium,

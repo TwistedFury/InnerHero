@@ -11,7 +11,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import { colors, fonts } from '../../styling/theme';
+import { calmColors as colors, fonts } from '../../styling/theme';
 
 // Fixed positions so the lights don't jump around on re-render
 const MOTES = Array.from({ length: 16 }, (_, i) => ({

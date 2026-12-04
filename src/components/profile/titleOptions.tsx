@@ -1,5 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fonts } from '../../styling/theme';
+import { fonts, type Colors } from '../../styling/theme';
+import { useTheme, useThemedStyles } from '../../styling/useTheme';
 import { getIcon } from '../../helper/icons';
 
 const MenuIcon = getIcon('menu');
@@ -11,6 +12,8 @@ export default function TitleOptions({
     isMenuVisible: boolean;
     setIsMenuVisible: (visible: boolean) => void;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
     return (
         <View>
             <Text style={styles.eyebrow}>YOUR FIELD NOTES</Text>
@@ -26,16 +29,16 @@ export default function TitleOptions({
                     pressed && styles.buttonPressed,
                 ]}
                 >
-                <MenuIcon color={colors.primary} size={21} strokeWidth={1.8} />
+                <MenuIcon color={colors.accent} size={21} strokeWidth={1.8} />
                 </Pressable>
             </View>
         </View>
     );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   eyebrow: {
-    color: colors.primary,
+    color: colors.accent,
     fontFamily: fonts.sansMedium,
     fontSize: 12,
     letterSpacing: 1.2,

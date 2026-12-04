@@ -11,7 +11,8 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { colors, fonts, moodColors } from '../../styling/theme';
+import { fonts, moodColors, type Colors } from '../../styling/theme';
+import { useTheme, useThemedStyles } from '../../styling/useTheme';
 import { RadialDisc } from '../quests/calmParts';
 
 type QuestProps = {
@@ -26,6 +27,7 @@ const LABELS = [
 ];
 
 function MoodFace({ level, calm }: { level: number | undefined; calm?: boolean }) {
+  const { colors } = useTheme();
   const number = level ?? 5;
   const empty = level === undefined;
   const faceColor = empty ? (calm ? 'rgba(255,255,255,0.12)' : '#CBD5E1') : moodColors[level];
@@ -50,6 +52,7 @@ function MoodFace({ level, calm }: { level: number | undefined; calm?: boolean }
 }
 
 export default function QuestMood({ value, onChange, calm }: QuestProps) {
+  const styles = useThemedStyles(makeStyles);
   const parsed = value === undefined || value === '' ? NaN : Number(value);
   const selected = Number.isInteger(parsed) && parsed >= 0 && parsed <= 10 ? parsed : undefined;
 
@@ -140,7 +143,7 @@ export default function QuestMood({ value, onChange, calm }: QuestProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   container: { gap: 16 },
   display: { alignItems: 'center', gap: 8 },
   faceWrap: { width: 110, height: 110, alignItems: 'center', justifyContent: 'center' },
@@ -165,10 +168,10 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.28)',
   },
   choiceText: { color: colors.text },
-  choiceTextSelected: { color: colors.primary, fontWeight: '700' },
+  choiceTextSelected: { color: colors.accent, fontWeight: '700' },
   calmChoiceText: { color: colors.onDark, fontFamily: fonts.sans, fontSize: 13 },
   calmChoiceTextSelected: { color: '#17202A', fontFamily: fonts.sansBold, fontSize: 13 },
   endLabels: { flexDirection: 'row', justifyContent: 'space-between' },
-  endText: { color: '#687076', fontSize: 14 },
+  endText: { color: colors.muted, fontSize: 14 },
   calmEndText: { color: colors.onDarkMuted, fontFamily: fonts.sans, fontSize: 13 },
 });

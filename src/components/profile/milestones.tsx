@@ -12,7 +12,8 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { colors, fonts } from '../../styling/theme';
+import { fonts, type Colors } from '../../styling/theme';
+import { useTheme, useThemedStyles } from '../../styling/useTheme';
 import { useMilestones } from '../../storage/milestoneStorage';
 import { useProgress } from '../../storage/questStorage';
 import { getIcon } from '../../helper/icons';
@@ -33,6 +34,8 @@ function MilestoneCard({
   total: number;
   index: number;
 }) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [flipped, setFlipped] = useState(false);
   const flip = useSharedValue(0); // 0 = front showing, 1 = back showing
   const fill = useSharedValue(0); // progress bar, 0 to 1
@@ -121,6 +124,7 @@ function MilestoneCard({
 }
 
 export default function Milestones() {
+  const styles = useThemedStyles(makeStyles);
   const completed = useProgress((state) => state.completed);
   const milestones = useMilestones((state) => state.milestones);
   const milestoneProgress = useMilestones((state) => state.progress);
@@ -160,7 +164,7 @@ export default function Milestones() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   section: { marginBottom: 28 },
   title: {
     color: colors.text,
@@ -203,7 +207,7 @@ const styles = StyleSheet.create({
     height: 6,
     borderRadius: 3,
     overflow: 'hidden',
-    backgroundColor: 'rgba(107, 91, 74, 0.25)',
+    backgroundColor: colors.trackSoft,
   },
   fillBar: { height: 6, borderRadius: 3, backgroundColor: colors.gold },
   stamp: {

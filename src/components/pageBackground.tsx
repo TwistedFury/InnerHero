@@ -1,6 +1,7 @@
 import { ImageBackground, StyleSheet, View } from 'react-native';
 import type { ReactNode } from 'react';
-import { colors } from '../styling/theme';
+import { type Colors } from '../styling/theme';
+import { useTheme, useThemedStyles } from '../styling/useTheme';
 
 const parchment = require('../../assets/pages/parchment.jpg');
 const wood = require('../../assets/pages/wood_wall.jpg');
@@ -11,6 +12,8 @@ type PageBackgroundProps = {
 };
 
 export default function PageBackground({ children, variant = 'parchment' }: PageBackgroundProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const isWood = variant === 'wood';
 
   return (
@@ -28,11 +31,12 @@ export default function PageBackground({ children, variant = 'parchment' }: Page
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   fill: { flex: 1 },
   wash: { ...StyleSheet.absoluteFill },
   // washes the parchment out so text on top stays readable
-  creamWash: { backgroundColor: 'rgba(243, 233, 210, 0.5)' },
+  // (in dark mode it does the opposite: sinks the photo into the night)
+  creamWash: { backgroundColor: colors.pageWash },
   // calms the bright spot at the top of the wood so the sign stays readable
-  darkWash: { backgroundColor: 'rgba(25, 14, 8, 0.35)' },
+  darkWash: { backgroundColor: colors.woodWash },
 });

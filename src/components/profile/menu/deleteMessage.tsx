@@ -1,7 +1,9 @@
 import { View, Text, StyleSheet } from 'react-native';
-import { colors, fonts } from '../../../styling/theme';
+import { fonts, type Colors } from '../../../styling/theme';
+import { useThemedStyles } from '../../../styling/useTheme';
 
 export default function DeleteMessage({ deleteMessage }: { deleteMessage: string }) {
+  const styles = useThemedStyles(makeStyles);
     return (
         <View style={styles.deleteMessage} accessibilityRole="alert">
           <Text style={styles.deleteMessageText}>{deleteMessage}</Text>
@@ -9,7 +11,7 @@ export default function DeleteMessage({ deleteMessage }: { deleteMessage: string
     );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   deleteMessage: {
     backgroundColor: colors.primaryDark,
     borderRadius: 6,

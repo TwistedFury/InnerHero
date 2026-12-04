@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, type StyleProp, type TextStyle } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
-import { colors, fonts } from '../../styling/theme';
+import { fonts, type Colors } from '../../styling/theme';
+import { useThemedStyles } from '../../styling/useTheme';
 import { useProgress } from '../../storage/questStorage';
 
 // Counts up from 0 to the real number, quickly at first and then slowing down
@@ -29,6 +30,7 @@ function CountUp({ to, style }: { to: number; style: StyleProp<TextStyle> }) {
 }
 
 export default function Stats() {
+  const styles = useThemedStyles(makeStyles);
   const completed = useProgress((state) => state.completed);
   const progress = useProgress((state) => state.progress);
   const techniquesExplored = new Set(
@@ -57,7 +59,7 @@ export default function Stats() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   statsRow: {
     flexDirection: 'row',
     gap: 10,

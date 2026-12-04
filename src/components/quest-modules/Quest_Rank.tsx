@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { QuestAnswer, QuestListItem, QuestStep } from '../../types/quest';
-import { colors, fonts } from '../../styling/theme';
+import { fonts, type Colors } from '../../styling/theme';
+import { useThemedStyles } from '../../styling/useTheme';
 
 type QuestProps = {
   step: QuestStep;
@@ -17,6 +18,7 @@ const toRankedAnswer = (items: QuestListItem[]): QuestListItem[] =>
   }));
 
 export default function QuestRank({ step, value, onChange, list_answer }: QuestProps) {
+  const styles = useThemedStyles(makeStyles);
   const hasSavedRanking = Array.isArray(value) && value.length > 0;
   const items: QuestListItem[] = hasSavedRanking
     ? value
@@ -95,7 +97,7 @@ export default function QuestRank({ step, value, onChange, list_answer }: QuestP
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   // gap belongs here, not on the ScrollView's own style
   content: { gap: 10, paddingBottom: 8 },
   instructions: {
@@ -158,7 +160,7 @@ const styles = StyleSheet.create({
   },
   controlDisabled: { opacity: 0.25 },
   controlText: {
-    color: colors.primary,
+    color: colors.accent,
     fontFamily: fonts.sansBold,
     fontSize: 22,
   },

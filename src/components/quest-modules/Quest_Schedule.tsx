@@ -1,6 +1,7 @@
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { QuestAnswer, QuestListItem, QuestStep } from '../../types/quest';
-import { colors, fonts } from '../../styling/theme';
+import { fonts, type Colors } from '../../styling/theme';
+import { useThemedStyles } from '../../styling/useTheme';
 
 type QuestProps = {
   step: QuestStep;
@@ -53,6 +54,7 @@ function Chip({
   onPress: () => void;
   style?: object;
 }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Pressable
       accessibilityRole="radio"
@@ -74,6 +76,7 @@ function Chip({
 }
 
 export default function QuestSchedule({ value, onChange, list_answer }: QuestProps) {
+  const styles = useThemedStyles(makeStyles);
   const items: QuestListItem[] = Array.isArray(value) && value.length
     ? value
     : list_answer.map((item) => ({ item, day: '', time: '' }));
@@ -165,7 +168,7 @@ export default function QuestSchedule({ value, onChange, list_answer }: QuestPro
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   // gap belongs here, not on the ScrollView's own style
   content: { gap: 14, paddingBottom: 8 },
   instructions: {
@@ -234,7 +237,7 @@ const styles = StyleSheet.create({
   },
 
   summary: {
-    color: colors.primary,
+    color: colors.accent,
     fontFamily: fonts.handwriting,
     fontSize: 22,
     marginTop: 2,

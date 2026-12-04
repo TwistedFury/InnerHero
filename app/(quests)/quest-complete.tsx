@@ -1,6 +1,14 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import * as Haptics from 'expo-haptics';
+import Animated, {
+  FadeInDown,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Sprout } from 'lucide-react-native';
 import { useProgress } from '../../src/storage/questStorage';
@@ -12,7 +20,9 @@ import type { Quest, QuestAnswer, QuestListItem } from '../../src/types/quest';
 import PageBackground from '../../src/components/pageBackground';
 import MoodFace, { MOOD_LABELS } from '../../src/components/quests/moodFace';
 import HelpLinks from '../../src/components/profile/helpLinks';
-import { colors, fonts } from '../../src/styling/theme';
+import Reveal from '../../src/components/profile/reveal';
+import { fonts, type Colors } from '../../src/styling/theme';
+import { useTheme, useThemedStyles } from '../../src/styling/useTheme';
 
 import PaperSheet from '../../src/components/paperSheet';
 import CalmComplete from '../../src/components/quests/calmComplete';
@@ -50,7 +60,34 @@ const topBy = (rows: QuestListItem[], field: string) => {
   return best;
 };
 
+// The wax seal is pressed down onto the page: it starts big, thumps down with a
+// little squash, and settles. The phone gives a heavy tap as it lands.
+function WaxSeal() {
+  const styles = useThemedStyles(makeStyles);
+  const stamp = useSharedValue(0); // 0 = held above the page, 1 = pressed down
+
+  useEffect(() => {
+    stamp.value = withDelay(250, withSpring(1, { damping: 9, stiffness: 140 }));
+    const thud = setTimeout(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy), 480);
+    return () => clearTimeout(thud);
+  }, [stamp]);
+
+  const stampStyle = useAnimatedStyle(() => ({
+    opacity: Math.min(1, stamp.value * 4),
+    transform: [{ rotate: '-8deg' }, { scale: 1.9 - 0.9 * stamp.value }],
+  }));
+
+  return (
+    <Animated.View style={[styles.seal, stampStyle]}>
+      <View style={styles.sealRing}>
+        <Text style={styles.sealCheck}>✓</Text>
+      </View>
+    </Animated.View>
+  );
+}
+
 function PaperCard({ seed, children }: { seed: string; children: ReactNode }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <PaperSheet seed={seed} style={styles.cardPaper}>
       {children}
@@ -67,6 +104,7 @@ function ChangeRow({
   before: QuestAnswer;
   after: QuestAnswer;
 }) {
+  const styles = useThemedStyles(makeStyles);
   // Both are numbers, so we can do math
   if (typeof before === 'number' && typeof after === 'number') {
     const diff = after - before;
@@ -101,6 +139,8 @@ function ChangeRow({
 }
 
 export default function QuestComplete() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const { questId } = useLocalSearchParams<{ questId: string }>();
   const insets = useSafeAreaInsets();
   const router = useRouter();
@@ -242,182 +282,194 @@ export default function QuestComplete() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
-          <View style={styles.seal}>
-            <View style={styles.sealRing}>
-              <Text style={styles.sealCheck}>✓</Text>
-            </View>
-          </View>
-          <Text style={styles.title}>Entry sealed</Text>
-          {!!quest && <Text style={styles.questName}>{quest.name}</Text>}
-          <Text style={styles.date}>{today.toUpperCase()}</Text>
+          <WaxSeal />
+          <Animated.View entering={FadeInDown.delay(520).duration(450)} style={styles.headerText}>
+            <Text style={styles.title}>Entry sealed</Text>
+            {!!quest && <Text style={styles.questName}>{quest.name}</Text>}
+            <Text style={styles.date}>{today.toUpperCase()}</Text>
+          </Animated.View>
         </View>
 
         {!!quest?.closing_note && (
-          <PaperCard seed={`${quest.id}-note`}>
-            <Text style={styles.closingNote}>{quest.closing_note}</Text>
-          </PaperCard>
+          <Reveal index={4}>
+            <PaperCard seed={`${quest.id}-note`}>
+              <Text style={styles.closingNote}>{quest.closing_note}</Text>
+            </PaperCard>
+          </Reveal>
         )}
 
-        {newMilestones.map((milestone) => (
-          <View
-            key={milestone.id}
-            accessible
-            accessibilityLabel={`Milestone earned: ${milestone.display_name}`}
-            style={styles.milestone}
-          >
-            <View style={styles.milestoneIcon}>
-              <Sprout color={colors.gold} size={30} strokeWidth={1.8} />
+        {newMilestones.map((milestone, milestoneIndex) => (
+          <Reveal key={milestone.id} index={5 + milestoneIndex}>
+            <View
+              accessible
+              accessibilityLabel={`Milestone earned: ${milestone.display_name}`}
+              style={styles.milestone}
+            >
+              <View style={styles.milestoneIcon}>
+                <Sprout color={colors.gold} size={30} strokeWidth={1.8} />
+              </View>
+              <View style={styles.milestoneText}>
+                <Text style={styles.smallLabel}>MILESTONE EARNED</Text>
+                <Text style={styles.milestoneName}>{milestone.display_name}</Text>
+                <Text style={styles.milestoneDescription}>{milestone.description}</Text>
+              </View>
             </View>
-            <View style={styles.milestoneText}>
-              <Text style={styles.smallLabel}>MILESTONE EARNED</Text>
-              <Text style={styles.milestoneName}>{milestone.display_name}</Text>
-              <Text style={styles.milestoneDescription}>{milestone.description}</Text>
-            </View>
-          </View>
+          </Reveal>
         ))}
 
         {hasReflection && (
-          <View style={styles.section}>
-            <Text style={styles.heading}>From your page</Text>
-            <PaperCard seed={`${questId}-page`}>
-              {moodLevel !== undefined && (
-                <View
-                  accessible
-                  accessibilityLabel={`Mood ${moodLevel} out of 10, ${MOOD_LABELS[moodLevel]}`}
-                  style={styles.moodRow}
-                >
-                  <MoodFace level={moodLevel} size={64} />
-                  <View style={styles.moodText}>
-                    <Text style={styles.smallLabel}>MOOD</Text>
-                    <Text style={styles.hand}>
-                      {moodLevel} of 10 · {MOOD_LABELS[moodLevel]}
-                    </Text>
+          <Reveal index={6}>
+            <View style={styles.section}>
+              <Text style={styles.heading}>From your page</Text>
+              <PaperCard seed={`${questId}-page`}>
+                {moodLevel !== undefined && (
+                  <View
+                    accessible
+                    accessibilityLabel={`Mood ${moodLevel} out of 10, ${MOOD_LABELS[moodLevel]}`}
+                    style={styles.moodRow}
+                  >
+                    <MoodFace level={moodLevel} size={64} />
+                    <View style={styles.moodText}>
+                      <Text style={styles.smallLabel}>MOOD</Text>
+                      <Text style={styles.hand}>
+                        {moodLevel} of 10 · {MOOD_LABELS[moodLevel]}
+                      </Text>
+                    </View>
                   </View>
-                </View>
-              )}
+                )}
 
-              {!!moodText && (
-                <View>
-                  <Text style={styles.smallLabel}>MOOD</Text>
-                  <Text style={styles.hand}>{moodText}</Text>
-                </View>
-              )}
+                {!!moodText && (
+                  <View>
+                    <Text style={styles.smallLabel}>MOOD</Text>
+                    <Text style={styles.hand}>{moodText}</Text>
+                  </View>
+                )}
 
-              {quotes.map((quote, index) => (
-                <Text key={index} style={styles.quote}>“{quote}”</Text>
-              ))}
+                {quotes.map((quote, index) => (
+                  <Text key={index} style={styles.quote}>“{quote}”</Text>
+                ))}
 
-              {listTotal > 0 && (
-                <Text style={styles.plain}>
-                  You listed {listTotal} {listTotal === 1 ? 'thing' : 'things'}.
-                </Text>
-              )}
+                {listTotal > 0 && (
+                  <Text style={styles.plain}>
+                    You listed {listTotal} {listTotal === 1 ? 'thing' : 'things'}.
+                  </Text>
+                )}
 
-              {!!enjoyedName && !!importantName && enjoyedName === importantName ? (
-                <View>
-                  <Text style={styles.smallLabel}>MOST ENJOYABLE AND MOST IMPORTANT</Text>
-                  <Text style={styles.hand}>{enjoyedName}</Text>
-                </View>
-              ) : (
-                <>
-                  {!!enjoyedName && (
-                    <View>
-                      <Text style={styles.smallLabel}>MOST ENJOYABLE</Text>
-                      <Text style={styles.hand}>{enjoyedName}</Text>
-                    </View>
-                  )}
-                  {!!importantName && (
-                    <View>
-                      <Text style={styles.smallLabel}>MOST IMPORTANT</Text>
-                      <Text style={styles.hand}>{importantName}</Text>
-                    </View>
-                  )}
-                </>
-              )}
+                {!!enjoyedName && !!importantName && enjoyedName === importantName ? (
+                  <View>
+                    <Text style={styles.smallLabel}>MOST ENJOYABLE AND MOST IMPORTANT</Text>
+                    <Text style={styles.hand}>{enjoyedName}</Text>
+                  </View>
+                ) : (
+                  <>
+                    {!!enjoyedName && (
+                      <View>
+                        <Text style={styles.smallLabel}>MOST ENJOYABLE</Text>
+                        <Text style={styles.hand}>{enjoyedName}</Text>
+                      </View>
+                    )}
+                    {!!importantName && (
+                      <View>
+                        <Text style={styles.smallLabel}>MOST IMPORTANT</Text>
+                        <Text style={styles.hand}>{importantName}</Text>
+                      </View>
+                    )}
+                  </>
+                )}
 
-              {!!firstRung && (
-                <View>
-                  <Text style={styles.smallLabel}>YOUR FIRST RUNG</Text>
-                  <Text style={styles.hand}>{firstRung}</Text>
-                </View>
-              )}
+                {!!firstRung && (
+                  <View>
+                    <Text style={styles.smallLabel}>YOUR FIRST RUNG</Text>
+                    <Text style={styles.hand}>{firstRung}</Text>
+                  </View>
+                )}
 
-              {plan.length > 0 && (
-                <View>
-                  <Text style={styles.smallLabel}>YOUR PLAN</Text>
-                  {plan.map((row, index) => (
-                    <Text key={index} style={styles.hand}>
-                      {row.item} · {row.day}, {row.time}
-                    </Text>
-                  ))}
-                </View>
-              )}
-            </PaperCard>
-          </View>
+                {plan.length > 0 && (
+                  <View>
+                    <Text style={styles.smallLabel}>YOUR PLAN</Text>
+                    {plan.map((row, index) => (
+                      <Text key={index} style={styles.hand}>
+                        {row.item} · {row.day}, {row.time}
+                      </Text>
+                    ))}
+                  </View>
+                )}
+              </PaperCard>
+            </View>
+          </Reveal>
         )}
 
         {changes.length > 0 && (
-          <View style={styles.section}>
-            <Text style={styles.heading}>Since last time</Text>
-            <PaperCard seed={`${questId}-since`}>
-              {changes.map((change, index) => (
-                <View key={change.stepId}>
-                  {index > 0 && <View style={styles.divider} />}
-                  <ChangeRow
-                    label={TRACKED[change.stepId]}
-                    before={change.before as QuestAnswer}
-                    after={change.after}
-                  />
-                </View>
-              ))}
-            </PaperCard>
-          </View>
+          <Reveal index={7}>
+            <View style={styles.section}>
+              <Text style={styles.heading}>Since last time</Text>
+              <PaperCard seed={`${questId}-since`}>
+                {changes.map((change, index) => (
+                  <View key={change.stepId}>
+                    {index > 0 && <View style={styles.divider} />}
+                    <ChangeRow
+                      label={TRACKED[change.stepId]}
+                      before={change.before as QuestAnswer}
+                      after={change.after}
+                    />
+                  </View>
+                ))}
+              </PaperCard>
+            </View>
+          </Reveal>
         )}
 
         {showNext && (
-          <View style={styles.section}>
-            <Text style={styles.heading}>{"What's next"}</Text>
-            {!!quest?.next_note && <Text style={styles.nextNote}>{quest.next_note}</Text>}
-            {showUnlocked &&
-              upNext.map((q) => (
-                <Pressable
-                  key={q.id}
-                  accessibilityRole="button"
-                  accessibilityLabel={`Start ${q.name}`}
-                  onPress={() =>
-                    router.replace({
-                      pathname: '/quests/[questCode]',
-                      params: { questCode: q.id },
-                    })
-                  }
-                  style={({ pressed }) => [styles.unlocked, pressed && styles.pressed]}
-                >
-                  <Text style={styles.unlockedName}>{q.name}</Text>
-                  <Text style={styles.unlockedArrow}>→</Text>
-                </Pressable>
-              ))}
-          </View>
+          <Reveal index={8}>
+            <View style={styles.section}>
+              <Text style={styles.heading}>{"What's next"}</Text>
+              {!!quest?.next_note && <Text style={styles.nextNote}>{quest.next_note}</Text>}
+              {showUnlocked &&
+                upNext.map((q) => (
+                  <Pressable
+                    key={q.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Start ${q.name}`}
+                    onPress={() =>
+                      router.replace({
+                        pathname: '/quests/[questCode]',
+                        params: { questCode: q.id },
+                      })
+                    }
+                    style={({ pressed }) => [styles.unlocked, pressed && styles.pressed]}
+                  >
+                    <Text style={styles.unlockedName}>{q.name}</Text>
+                    <Text style={styles.unlockedArrow}>→</Text>
+                  </Pressable>
+                ))}
+            </View>
+          </Reveal>
         )}
 
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Back to the Quest Board"
-          onPress={() => router.replace('/quests')}
-          style={({ pressed }) => [styles.button, pressed && styles.pressed]}
-        >
-          <Text style={styles.buttonText}>Back to the Quest Board</Text>
-        </Pressable>
+        <Reveal index={9}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back to the Quest Board"
+            onPress={() => router.replace('/quests')}
+            style={({ pressed }) => [styles.button, pressed && styles.pressed]}
+          >
+            <Text style={styles.buttonText}>Back to the Quest Board</Text>
+          </Pressable>
+        </Reveal>
 
-        <HelpLinks />
+        <Reveal index={10}>
+          <HelpLinks />
+        </Reveal>
       </ScrollView>
     </PageBackground>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   content: { paddingHorizontal: 20, gap: 28 },
 
   header: { alignItems: 'center', gap: 6 },
+  headerText: { alignItems: 'center', gap: 6 },
   // the wax seal: a red disc with a lighter ring pressed into it
   seal: {
     width: 104,
@@ -428,8 +480,7 @@ const styles = StyleSheet.create({
     marginBottom: 10,
     backgroundColor: colors.seal,
     borderWidth: 3,
-    borderColor: '#5A1D1A',
-    transform: [{ rotate: '-8deg' }],
+    borderColor: colors.pinEdge,
     shadowColor: '#000000',
     shadowOpacity: 0.3,
     shadowRadius: 6,
@@ -459,7 +510,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   questName: {
-    color: colors.primary,
+    color: colors.accent,
     fontFamily: fonts.handwriting,
     fontSize: 26,
     textAlign: 'center',
@@ -529,7 +580,7 @@ const styles = StyleSheet.create({
   divider: {
     borderTopWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: 'rgba(107, 91, 74, 0.55)',
+    borderColor: colors.divider,
     marginVertical: 14,
   },
 
@@ -568,7 +619,7 @@ const styles = StyleSheet.create({
   },
 
   nextNote: {
-    color: colors.primary,
+    color: colors.accent,
     fontFamily: fonts.handwriting,
     fontSize: 24,
     lineHeight: 28,
@@ -594,7 +645,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
   },
   unlockedArrow: {
-    color: colors.primary,
+    color: colors.accent,
     fontFamily: fonts.sansBold,
     fontSize: 22,
   },

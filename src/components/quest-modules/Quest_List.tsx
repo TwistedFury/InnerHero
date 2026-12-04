@@ -1,7 +1,8 @@
 import { useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import type { QuestListItem, QuestStep } from '../../types/quest';
-import { colors, fonts } from '../../styling/theme';
+import { fonts, type Colors } from '../../styling/theme';
+import { useTheme, useThemedStyles } from '../../styling/useTheme';
 
 type QuestListProps = {
   step: QuestStep;
@@ -16,6 +17,8 @@ const formatLabel = (field: string) =>
   field.charAt(0).toUpperCase() + field.slice(1).replace(/[-_]/g, ' ');
 
 export default function QuestList({ step, value, onChange }: QuestListProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const fields = step.fields?.length ? step.fields : ['item'];
   const textFields = fields.filter((field) => !RATING_FIELDS.includes(field));
   const ratingFields = fields.filter((field) => RATING_FIELDS.includes(field));
@@ -142,7 +145,7 @@ export default function QuestList({ step, value, onChange }: QuestListProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   scroll: { flex: 1 },
   content: { gap: 14, paddingBottom: 24 },
   count: {
@@ -213,7 +216,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   addButtonText: {
-    color: colors.primary,
+    color: colors.accent,
     fontFamily: fonts.sansBold,
     fontSize: 16,
   },

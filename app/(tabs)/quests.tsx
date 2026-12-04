@@ -1,25 +1,46 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withSpring,
+} from 'react-native-reanimated';
 import QuestCard from '../../src/components/quests/questCard';
 import { retrieveAvailableQuests, getQuestStatus, getChain } from '../../src/helper/questFinder';
 import { useProgress } from '../../src/storage/questStorage';
-import { colors, fonts } from '../../src/styling/theme';
-import { Fragment, useState } from 'react';
+import { fonts, type Colors } from '../../src/styling/theme';
+import { useThemedStyles } from '../../src/styling/useTheme';
+import { Fragment, useCallback, useState } from 'react';
 import SortBar from '../../src/components/quests/sortBar';
 import { sortQuests, type SortMode } from '../../src/helper/questSorter';
 
 import PageBackground from '../../src/components/pageBackground';
 
 export default function QuestPage() {
+  const styles = useThemedStyles(makeStyles);
   const progress = useProgress((storage) => storage.progress);
   const [sortMode, setSortMode] = useState<SortMode>('suggested');
   const quests = sortQuests(retrieveAvailableQuests(progress), progress, sortMode);
 
+  // The sign swings in on its nails every time the board is opened
+  const swing = useSharedValue(0); // degrees
+  useFocusEffect(
+    useCallback(() => {
+      swing.set(-7);
+      swing.set(withDelay(120, withSpring(0, { damping: 4, stiffness: 55 })));
+    }, [swing]),
+  );
+  const signStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${swing.value}deg` }] }));
+
   return (
     <PageBackground variant="wood">
       <ScrollView style={styles.board} contentContainerStyle={styles.boardContent}>
-        <View style={styles.sign}>
+        <Animated.View style={[styles.sign, signStyle]}>
           <Text style={styles.signText}>Quest Board</Text>
-        </View>
+        </Animated.View>
 
         {quests.length > 1 && <SortBar sortMode={sortMode} setSortMode={setSortMode} />}
 
@@ -42,7 +63,15 @@ export default function QuestPage() {
 
             return (
               <Fragment key={quest.id}>
-                {startsNewPath && <Text style={styles.pathLabel}>{quest.quest_path}</Text>}
+                {startsNewPath && (
+                  <Animated.Text
+                    entering={FadeIn.duration(300)}
+                    exiting={FadeOut.duration(150)}
+                    style={styles.pathLabel}
+                  >
+                    {quest.quest_path}
+                  </Animated.Text>
+                )}
                 <QuestCard
                   index={index}
                   questCode={quest.id}
@@ -64,11 +93,12 @@ export default function QuestPage() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   board: { flex: 1 },
   boardContent: { padding: 20, paddingTop: 28, paddingBottom: 40 },
   sign: {
     alignSelf: 'center',
+    transformOrigin: '50% 0%', // swings from the top, like it's hanging on a nail
     marginBottom: 28,
     paddingVertical: 10,
     paddingHorizontal: 28,

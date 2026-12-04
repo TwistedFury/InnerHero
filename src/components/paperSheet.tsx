@@ -6,12 +6,17 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
+import { useTheme } from '../styling/useTheme';
 
 // Add more paper photos here and each card will pick one of them
 // I don't like how 2-4 look, but I don't have a better idea right now.
 // Maybe I can make a single paper image and then randomly add some stains and tears to it.
 const SHEETS = [
     require('../../assets/pages/quest-paper.png'),
+];
+// The same paper photo(s), pre-darkened to aged brown for dark mode (same order as SHEETS)
+const DARK_SHEETS = [
+    require('../../assets/pages/quest-paper-dark.png'),
 ];
 
 // Turns text into a steady number: same text, same number, every time
@@ -43,9 +48,11 @@ type PaperSheetProps = {
 };
 
 export default function PaperSheet({ seed, style, inset = 10, children }: PaperSheetProps) {
+  const { isDark } = useTheme();
   const h = hash(seed);
 
-  const sheet = SHEETS[Math.floor(rand(h, 0) * SHEETS.length)];
+  const sheetIndex = Math.floor(rand(h, 0) * SHEETS.length);
+  const sheet = (isDark ? DARK_SHEETS : SHEETS)[sheetIndex];
   const flipX = rand(h, 2) < 0.5 ? -1 : 1;
   const flipY = rand(h, 3) < 0.5 ? -1 : 1;
   const flips = [{ scaleX: flipX }, { scaleY: flipY }];

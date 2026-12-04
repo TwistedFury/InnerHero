@@ -1,6 +1,7 @@
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { QuestStep, QuestAnswer } from '../../types/quest';
-import { colors, fonts } from '../../styling/theme';
+import { fonts, type Colors } from '../../styling/theme';
+import { useThemedStyles } from '../../styling/useTheme';
 
 type QuestProps = {
   step: QuestStep;
@@ -9,6 +10,7 @@ type QuestProps = {
 };
 
 export default function QuestSlider({ step, value, onChange }: QuestProps) {
+  const styles = useThemedStyles(makeStyles);
   const min = step.min ?? 1;
   const max = step.max ?? 10;
   const numbers = Array.from({ length: max - min + 1 }, (_, index) => min + index);
@@ -62,11 +64,11 @@ export default function QuestSlider({ step, value, onChange }: QuestProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   container: { gap: 16 },
   display: { alignItems: 'center', gap: 2 },
   bigNumber: {
-    color: colors.primary,
+    color: colors.accent,
     fontFamily: fonts.heading,
     fontSize: 64,
     lineHeight: 72,

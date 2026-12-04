@@ -3,7 +3,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { Quest, QuestAnswer, QuestStep } from '../../types/quest';
 import { useProgress } from '../../storage/questStorage';
 import { useRouter } from 'expo-router';
-import { colors, fonts } from '../../styling/theme';
+import Animated, { FadeInDown, FadeInRight } from 'react-native-reanimated';
+import { fonts, type Colors } from '../../styling/theme';
+import { useThemedStyles } from '../../styling/useTheme';
 
 /* Components */
 import QuestText from '../quest-modules/Quest_Text';
@@ -88,6 +90,7 @@ function StepInput({
 }
 
 export function QuestRunner({ quest }: { quest: Quest }) {
+  const styles = useThemedStyles(makeStyles);
   const { drafts, stepIndexes } = useProgress();
   const stepIndex = stepIndexes[quest.id] ?? 0;
   const step = quest.steps[stepIndex];
@@ -119,6 +122,7 @@ function QuestStepRunner({ quest, step, stepIndex, initialAnswer }: {
   stepIndex: number;
   initialAnswer: QuestAnswer | undefined;
 }) {
+  const styles = useThemedStyles(makeStyles);
   const { drafts, saveAnswer, advanceStep, completeQuest, startQuest } = useProgress();
   const [answer, setAnswer] = useState<QuestAnswer | undefined>(initialAnswer);
   const [error, setError] = useState('');
@@ -231,7 +235,8 @@ function QuestStepRunner({ quest, step, stepIndex, initialAnswer }: {
   }
 
   return (
-    <View style={styles.container}>
+    // each step is a new page, so it slides in from the right like a turned page
+    <Animated.View entering={FadeInRight.duration(350)} style={styles.container}>
       <Text style={styles.progress}>PAGE {stepIndex + 1} OF {quest.steps.length}</Text>
       <Text style={styles.title}>{quest.name}</Text>
       <View style={styles.divider} />
@@ -249,7 +254,11 @@ function QuestStepRunner({ quest, step, stepIndex, initialAnswer }: {
           />
         </View>
       ) : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {error ? (
+        <Animated.Text key={error} entering={FadeInDown.duration(250)} style={styles.error}>
+          {error}
+        </Animated.Text>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={isLastStep ? 'Seal this entry and finish the quest' : 'Save and turn the page'}
@@ -264,11 +273,11 @@ function QuestStepRunner({ quest, step, stepIndex, initialAnswer }: {
           {isLastStep ? 'Seal this entry' : 'Turn the page'}
         </Text>
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   container: {
     flex: 1,
     padding: 24,

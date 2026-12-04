@@ -13,7 +13,8 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { colors, fonts } from '../../styling/theme';
+import { fonts, type Colors } from '../../styling/theme';
+import { useTheme, useThemedStyles } from '../../styling/useTheme';
 import { getIcon } from '../../helper/icons';
 import { useUser } from '../../storage/userStorage';
 
@@ -35,6 +36,8 @@ type IdentityProps = {
 };
 
 export default function Identity({ isEditing, onToggleEditing }: IdentityProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const createdAt = useUser((state) => state.createdAt);
   const displayName = useUser((state) => state.profile.displayName ?? '');
   const name = displayName || 'Quiet Cedar';
@@ -116,7 +119,7 @@ export default function Identity({ isEditing, onToggleEditing }: IdentityProps) 
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   identity: {
     alignItems: 'center',
     flexDirection: 'row',

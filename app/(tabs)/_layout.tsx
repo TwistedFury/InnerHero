@@ -1,9 +1,11 @@
 import { Tabs } from 'expo-router';
 import { BookOpen, House, ScrollText } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { colors, fonts } from '../../src/styling/theme';
+import { fonts } from '../../src/styling/theme';
+import { useTheme } from '../../src/styling/useTheme';
 
 export default function TabsLayout() {
+  const { colors } = useTheme();
   const insets = useSafeAreaInsets();
 
   return (
@@ -11,6 +13,7 @@ export default function TabsLayout() {
       screenOptions={{
         headerShown: false,
         animation: 'fade',
+        sceneStyle: { backgroundColor: colors.bg }, // no light flash between tabs in dark mode
         tabBarActiveTintColor: colors.onDark,
         tabBarInactiveTintColor: colors.onDarkFaint,
         tabBarStyle: {

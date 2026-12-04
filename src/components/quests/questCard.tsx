@@ -3,13 +3,15 @@ import { createElement } from 'react';
 import { useRouter, type RelativePathString } from 'expo-router';
 
 import findQuest from '../../helper/questFinder';
-import { colors, fonts } from '../../styling/theme';
+import { fonts, type Colors } from '../../styling/theme';
+import { useTheme, useThemedStyles } from '../../styling/useTheme';
 import { getIcon } from '../../helper/icons';
 import PaperSheet from '../paperSheet';
 
 import * as Haptics from 'expo-haptics';
 import Animated, {
   FadeInDown,
+  LinearTransition,
   useAnimatedStyle,
   useSharedValue,
   withSpring,
@@ -37,11 +39,13 @@ export default function QuestCard({
   completed,
   index,
 }: QuestCardProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const router = useRouter();
   const quest = findQuest(questCode);
 
   const ink = completed ? colors.muted : colors.text;
-  const accent = completed ? colors.muted : colors.primary;
+  const accent = completed ? colors.muted : colors.accent;
 
   const tilt = parseFloat(TILTS[index % TILTS.length]);
 
@@ -58,6 +62,7 @@ export default function QuestCard({
   return (
     <Animated.View
       entering={FadeInDown.delay(Math.min(index, 8) * 70).duration(300)}
+      layout={LinearTransition.springify().damping(18)} // glides to its new spot when the list is re-sorted
       style={styles.card}
     >
       <Pressable
@@ -130,7 +135,7 @@ export default function QuestCard({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   // outer layer: shadow, tilt, spacing (no clipping here, or the shadow vanishes)
   card: {
     marginBottom: 20,
@@ -155,7 +160,7 @@ const styles = StyleSheet.create({
     borderRadius: 7,
     backgroundColor: colors.seal,
     borderWidth: 2,
-    borderColor: '#5A1D1A',
+    borderColor: colors.pinEdge,
   },
   topRow: {
     flexDirection: 'row',
@@ -185,7 +190,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: 10,
-    backgroundColor: 'rgba(122, 74, 43, 0.12)',
+    backgroundColor: colors.iconTile,
   },
   title: { flex: 1, fontFamily: fonts.serif, fontSize: 19 },
   description: { fontFamily: fonts.sans, fontSize: 14, lineHeight: 21 },
@@ -199,7 +204,7 @@ const styles = StyleSheet.create({
   },
   sourceLink: { alignSelf: 'flex-start' },
   sourceLinkText: {
-    color: colors.primary,
+    color: colors.accent,
     textDecorationLine: 'underline',
   },
   seal: {

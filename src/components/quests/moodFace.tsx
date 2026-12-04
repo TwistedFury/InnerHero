@@ -1,5 +1,6 @@
 import Svg, { Circle, Path } from 'react-native-svg';
-import { colors, moodColors } from '../../styling/theme';
+import { moodColors } from '../../styling/theme';
+import { useTheme } from '../../styling/useTheme';
 
 export const MOOD_LABELS = [
   'Awful', 'Really low', 'Low', 'Down', 'Meh', 'Okay',
@@ -7,6 +8,7 @@ export const MOOD_LABELS = [
 ];
 
 export default function MoodFace({ level, size = 110 }: { level: number; size?: number }) {
+  const { colors } = useTheme();
   const featureColor = level <= 2 ? colors.onDark : colors.text;
   // 0 = frown, 5 = flat line, 10 = big smile
   const curve = 50 + level * 3.6;

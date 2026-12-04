@@ -1,10 +1,34 @@
+import { useEffect } from 'react';
 import { Sprout } from 'lucide-react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useMilestones } from '../../storage/milestoneStorage';
 import { useProgress } from '../../storage/questStorage';
-import { colors, fonts } from '../../styling/theme';
+import { fonts, type Colors } from '../../styling/theme';
+import { useTheme, useThemedStyles } from '../../styling/useTheme';
+
+// The gold bar grows from empty to its real length after the card has settled in
+function ProgressFill({ percent }: { percent: number }) {
+  const styles = useThemedStyles(makeStyles);
+  const width = useSharedValue(0);
+
+  useEffect(() => {
+    width.value = withDelay(550, withTiming(percent, { duration: 900, easing: Easing.out(Easing.cubic) }));
+  }, [percent, width]);
+
+  const fillStyle = useAnimatedStyle(() => ({ width: `${width.value}%` }));
+  return <Animated.View style={[styles.progressFill, fillStyle]} />;
+}
 
 export default function MilestoneProgress() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const completedQuestIds = useProgress((state) => state.completed);
   const milestones = useMilestones((state) => state.milestones);
   const milestoneProgress = useMilestones((state) => state.progress);
@@ -51,7 +75,7 @@ export default function MilestoneProgress() {
             </Text>
           </View>
           <View style={styles.progressTrack}>
-            <View style={[styles.progressFill, { width: `${completionPercentage}%` }]} />
+            <ProgressFill percent={completionPercentage} />
           </View>
           <Text style={styles.description} numberOfLines={1}>
             {nextMilestone.description}
@@ -62,7 +86,7 @@ export default function MilestoneProgress() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   section: {
     marginTop: 32,
   },
@@ -79,7 +103,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
   },
   link: {
-    color: colors.primary,
+    color: colors.accent,
     flexShrink: 0,
     fontFamily: fonts.sansMedium,
     fontSize: 14,

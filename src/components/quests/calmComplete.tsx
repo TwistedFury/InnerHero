@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import type { Quest, QuestAnswer } from '../../types/quest';
-import { colors, fonts } from '../../styling/theme';
+import { calmColors as colors, fonts } from '../../styling/theme';
 import CalmFrame from './calmFrame';
 import { CalmButton, RadialDisc } from './calmParts';
 import { sentencesOf } from './calmStep';

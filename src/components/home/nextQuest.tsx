@@ -1,4 +1,15 @@
+import { useEffect } from 'react';
 import { useRouter } from 'expo-router';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { ArrowRight } from 'lucide-react-native';
 import {
   ImageBackground,
@@ -10,7 +21,8 @@ import {
 } from 'react-native';
 import type { Quest, QuestProgress } from '../../types/quest';
 import { getChain } from '../../helper/questFinder';
-import { colors, fonts } from '../../styling/theme';
+import { fonts, type Colors } from '../../styling/theme';
+import { useTheme, useThemedStyles } from '../../styling/useTheme';
 
 type NextQuestProps = {
   quest: Quest;
@@ -21,7 +33,23 @@ type NextQuestProps = {
 const leather = require('../../../assets/pages/leather2.jpg');
 
 export default function NextQuest({ quest, progress, imageSource }: NextQuestProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const router = useRouter();
+
+  const reduceMotion = useReducedMotion();
+  const press = useSharedValue(0); // 0 = resting, 1 = pressed in
+  const nudge = useSharedValue(0); // arrow drifting right and back, slowly
+
+  useEffect(() => {
+    if (reduceMotion) return;
+    const slide = { duration: 750, easing: Easing.inOut(Easing.quad) };
+    nudge.value = withRepeat(withSequence(withTiming(1, slide), withTiming(0, slide)), -1, false);
+  }, [nudge, reduceMotion]);
+
+  const cardStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 - 0.025 * press.value }] }));
+  const arrowStyle = useAnimatedStyle(() => ({ transform: [{ translateX: 6 * nudge.value }] }));
+
   const chainLength = getChain(quest.chain_id).length;
   const currentStep = Math.min(
     (progress?.completions ?? 0) > 0 ? quest.steps.length : 1,
@@ -65,7 +93,9 @@ export default function NextQuest({ quest, progress, imageSource }: NextQuestPro
             <Text style={styles.actionText}>
               {isInProgress ? 'Continue quest' : 'Start quest'}
             </Text>
-            <ArrowRight color={colors.onDark} size={26} strokeWidth={2} />
+            <Animated.View style={arrowStyle}>
+              <ArrowRight color={colors.onDark} size={26} strokeWidth={2} />
+            </Animated.View>
           </View>
           <Text style={styles.source}>Source: {quest.theory}</Text>
         </View>
@@ -74,29 +104,37 @@ export default function NextQuest({ quest, progress, imageSource }: NextQuestPro
   );
 
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${isInProgress ? 'Continue' : 'Start'} ${quest.name}`}
-      onPress={() =>
-        router.push({
-          pathname: '/quests/[questCode]',
-          params: { questCode: quest.id },
-        })
-      }
-      style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
-    >
-      {imageSource ? (
-        <ImageBackground source={imageSource} style={styles.cardBackground}>
-          {cardContent}
-        </ImageBackground>
-      ) : (
-        cardContent
-      )}
-    </Pressable>
+    <Animated.View style={cardStyle}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${isInProgress ? 'Continue' : 'Start'} ${quest.name}`}
+        onPress={() =>
+          router.push({
+            pathname: '/quests/[questCode]',
+            params: { questCode: quest.id },
+          })
+        }
+        onPressIn={() => {
+          press.value = withSpring(1, { damping: 15, stiffness: 300 });
+        }}
+        onPressOut={() => {
+          press.value = withSpring(0, { damping: 12, stiffness: 250 });
+        }}
+        style={styles.card}
+      >
+        {imageSource ? (
+          <ImageBackground source={imageSource} style={styles.cardBackground}>
+            {cardContent}
+          </ImageBackground>
+        ) : (
+          cardContent
+        )}
+      </Pressable>
+    </Animated.View>
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   card: {
     overflow: 'hidden',
     borderRadius: 14,
@@ -104,9 +142,6 @@ const styles = StyleSheet.create({
   },
   cardBackground: {
     backgroundColor: colors.primaryDark,
-  },
-  cardPressed: {
-    opacity: 0.92,
   },
 
   // ---------- Notebook cover ----------

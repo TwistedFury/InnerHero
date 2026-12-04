@@ -14,7 +14,7 @@ import Animated, {
   withTiming,
   type SharedValue,
 } from 'react-native-reanimated';
-import { colors, fonts } from '../../styling/theme';
+import { calmColors as colors, fonts } from '../../styling/theme';
 
 import { Motes, RadialDisc } from './calmParts'
 

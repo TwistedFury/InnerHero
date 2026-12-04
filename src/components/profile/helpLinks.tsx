@@ -1,5 +1,6 @@
 import { Text, Pressable, Linking, StyleSheet, View } from 'react-native';
-import { colors, fonts } from '../../styling/theme';
+import { fonts, type Colors } from '../../styling/theme';
+import { useThemedStyles } from '../../styling/useTheme';
 
 export default function HelpLinks({
   showDivider = true,
@@ -10,6 +11,7 @@ export default function HelpLinks({
   large?: boolean;
   dark?: boolean;
 }) {
+  const styles = useThemedStyles(makeStyles);
   const textStyle = [styles.getHelpText, large && styles.getHelpTextLarge, dark && styles.getHelpTextDark];
   const linkStyle = [styles.link, large && styles.linkLarge, dark && styles.linkDark];
 
@@ -42,7 +44,7 @@ export default function HelpLinks({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   container: {
     marginTop: 20,
     paddingTop: 14,
@@ -75,7 +77,7 @@ const styles = StyleSheet.create({
     lineHeight: 22,
   },
   link: {
-    color: colors.primary,
+    color: colors.accent,
     fontFamily: fonts.sansMedium,
     textDecorationLine: 'underline',
     fontSize: 12,

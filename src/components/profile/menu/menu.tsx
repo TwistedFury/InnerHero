@@ -1,5 +1,8 @@
 import { Modal, View, Pressable, Text, StyleSheet } from 'react-native';
-import { fonts, colors } from '../../../styling/theme'
+import Animated, { FadeInRight } from 'react-native-reanimated';
+import ThemePicker from './themePicker';
+import { fonts, type Colors } from '../../../styling/theme';
+import { useThemedStyles } from '../../../styling/useTheme';
 
 export default function Menu(
     { 
@@ -17,6 +20,7 @@ export default function Menu(
         openAbout: () => void;
         openOTR: () => void;
     }) {
+  const styles = useThemedStyles(makeStyles);
     return (
       <Modal
         visible={isMenuVisible}
@@ -43,57 +47,68 @@ export default function Menu(
                 <Text style={styles.closeMenuText}>×</Text>
               </Pressable>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="About Inner Hero"
-              onPress={openAbout}
-              style={({ pressed }) => [styles.menuAboutButton, pressed && styles.buttonPressed]}
-            >
-              <Text style={styles.menuAboutTitle}>About Inner Hero</Text>
-              <Text style={styles.menuAboutDescription}>
-                Why it was made and the research behind it.
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Other Resources"
-              onPress={openOTR}
-              style={({ pressed }) => [styles.menuAboutButton, pressed && styles.buttonPressed]}
-            >
-              <Text style={styles.menuAboutTitle}>Other Resources</Text>
-              <Text style={styles.menuAboutDescription}>
-                Other resources you can use to get through the day.
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Delete my data"
-              disabled={isDeleting}
-              onPress={confirmDeleteData}
-              style={({ pressed }) => [
-                styles.menuDeleteButton,
-                isDeleting && styles.deleteButtonDisabled,
-                pressed && styles.buttonPressed,
-              ]}
-            >
-              <Text style={styles.menuDeleteTitle}>Delete my data</Text>
-              <Text style={styles.menuDeleteDescription}>
-                Permanently remove all saved data from this device.
-              </Text>
-            </Pressable>
+            {/* each row slides in just after the one above it, each time the menu opens */}
+            <Animated.View entering={FadeInRight.delay(120).duration(320)} style={styles.appearance}>
+              <Text style={styles.sectionLabel}>APPEARANCE</Text>
+              <ThemePicker />
+            </Animated.View>
+            <Animated.View entering={FadeInRight.delay(190).duration(320)}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="About Inner Hero"
+                onPress={openAbout}
+                style={({ pressed }) => [styles.menuAboutButton, pressed && styles.buttonPressed]}
+              >
+                <Text style={styles.menuAboutTitle}>About Inner Hero</Text>
+                <Text style={styles.menuAboutDescription}>
+                  Why it was made and the research behind it.
+                </Text>
+              </Pressable>
+            </Animated.View>
+            <Animated.View entering={FadeInRight.delay(260).duration(320)}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Other Resources"
+                onPress={openOTR}
+                style={({ pressed }) => [styles.menuAboutButton, pressed && styles.buttonPressed]}
+              >
+                <Text style={styles.menuAboutTitle}>Other Resources</Text>
+                <Text style={styles.menuAboutDescription}>
+                  Other resources you can use to get through the day.
+                </Text>
+              </Pressable>
+            </Animated.View>
+            <Animated.View entering={FadeInRight.delay(330).duration(320)}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Delete my data"
+                disabled={isDeleting}
+                onPress={confirmDeleteData}
+                style={({ pressed }) => [
+                  styles.menuDeleteButton,
+                  isDeleting && styles.deleteButtonDisabled,
+                  pressed && styles.buttonPressed,
+                ]}
+              >
+                <Text style={styles.menuDeleteTitle}>Delete my data</Text>
+                <Text style={styles.menuDeleteDescription}>
+                  Permanently remove all saved data from this device.
+                </Text>
+              </Pressable>
+            </Animated.View>
           </View>
         </View>
       </Modal>
     );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   menuModal: {
     flex: 1,
     flexDirection: 'row',
   },
   menuBackdrop: {
-    backgroundColor: 'rgba(30, 18, 10, 0.5)',
+    backgroundColor: colors.backdrop,
     flex: 1,
   },
   sideMenu: {
@@ -158,6 +173,16 @@ const styles = StyleSheet.create({
   },
   buttonPressed: {
     opacity: 0.78,
+  },
+  appearance: {
+    marginBottom: 14,
+  },
+  sectionLabel: {
+    color: colors.muted,
+    fontFamily: fonts.sansMedium,
+    fontSize: 12,
+    letterSpacing: 1.2,
+    marginBottom: 8,
   },
   menuAboutButton: {
     borderColor: colors.border,

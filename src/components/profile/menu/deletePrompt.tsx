@@ -1,5 +1,6 @@
 import { Modal, View, Text, Pressable, StyleSheet } from 'react-native';
-import { colors, fonts } from '../../../styling/theme';
+import { fonts, type Colors } from '../../../styling/theme';
+import { useThemedStyles } from '../../../styling/useTheme';
 
 export default function DeletePrompt({
   isDeletePromptVisible,
@@ -12,6 +13,7 @@ export default function DeletePrompt({
   isDeleting: boolean;
   DeleteData: () => Promise<void>;
 }) {
+  const styles = useThemedStyles(makeStyles);
     return (
         <Modal
         visible={isDeletePromptVisible}
@@ -58,7 +60,7 @@ export default function DeletePrompt({
     );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   deleteButtonDisabled: {
     opacity: 0.6,
   },
@@ -69,7 +71,7 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     alignItems: 'center',
-    backgroundColor: 'rgba(30, 18, 10, 0.55)',
+    backgroundColor: colors.backdrop,
     flex: 1,
     justifyContent: 'center',
     padding: 24,
@@ -110,7 +112,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   cancelButtonText: {
-    color: colors.primary,
+    color: colors.accent,
     fontFamily: fonts.sansMedium,
     fontSize: 14,
   },

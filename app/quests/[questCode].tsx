@@ -3,11 +3,12 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 
 import findQuest from '../../src/helper/questFinder';
 import { QuestRunner } from "../../src/components/quests/questController";
-import { colors } from '../../src/styling/theme';
+import { useTheme } from '../../src/styling/useTheme';
 
 import PageBackground from '../../src/components/pageBackground';
 
 export default function QuestDisplay() {
+  const { colors } = useTheme();
     const { questCode } = useLocalSearchParams<{ questCode: string }>();
     const quest = findQuest(questCode);
 

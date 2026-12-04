@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { colors, fonts } from '../../styling/theme';
+import { calmColors as colors, fonts } from '../../styling/theme';
 import { CalmButton } from './calmParts';
 
 type CalmStepProps = {

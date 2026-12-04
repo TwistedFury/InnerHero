@@ -12,7 +12,8 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import { colors, fonts } from '../../styling/theme';
+import { fonts, type Colors } from '../../styling/theme';
+import { useTheme, useThemedStyles } from '../../styling/useTheme';
 import { generateDisplayName } from '../../helper/nameGenerator';
 
 type EditProps = {
@@ -35,6 +36,8 @@ export default function Edit({
   onSave,
   onGenerateName,
 }: EditProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [rolling, setRolling] = useState(false);
   const timers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const shake = useSharedValue(0);
@@ -147,7 +150,7 @@ export default function Edit({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   editSection: {
     borderTopColor: colors.border,
     borderTopWidth: 1,
@@ -195,7 +198,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   generateButtonText: {
-    color: colors.primary,
+    color: colors.accent,
     fontFamily: fonts.sansMedium,
     fontSize: 14,
   },

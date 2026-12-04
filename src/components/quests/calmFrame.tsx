@@ -9,7 +9,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import { colors } from '../../styling/theme';
+import { calmColors as colors } from '../../styling/theme';
 import { Motes, RadialDisc } from './calmParts';
 
 export default function CalmFrame({

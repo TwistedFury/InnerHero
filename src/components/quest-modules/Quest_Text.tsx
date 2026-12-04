@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { TextInput, View, StyleSheet } from 'react-native';
 import { useFonts, Caveat_400Regular } from '@expo-google-fonts/caveat';
 
-import { colors, fonts } from '../../styling/theme';
+import { fonts, type Colors } from '../../styling/theme';
+import { useTheme, useThemedStyles } from '../../styling/useTheme';
 
 type QuestProps = {
   value: string | undefined;
@@ -11,6 +12,8 @@ type QuestProps = {
 };
 
 export default function QuestText({ value, onChange, calm }: QuestProps) {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const [fontsLoaded] = useFonts({ Caveat_400Regular });
   const [focused, setFocused] = useState(false);
 
@@ -23,7 +26,7 @@ export default function QuestText({ value, onChange, calm }: QuestProps) {
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         placeholder="Write your thoughts here..."
-        placeholderTextColor={calm ? colors.onDarkMuted : '#A8A29E'}
+        placeholderTextColor={calm ? colors.onDarkMuted : colors.muted}
         selectionColor={calm ? colors.gold : undefined}
         keyboardAppearance={calm ? 'dark' : 'default'}
         style={[styles.textInput, fontsLoaded && styles.handwriting, calm && styles.calmInput]}
@@ -33,7 +36,7 @@ export default function QuestText({ value, onChange, calm }: QuestProps) {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   paper: {
     backgroundColor: colors.bg,
     borderColor: colors.border,

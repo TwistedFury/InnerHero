@@ -1,9 +1,12 @@
 import { Compass, ShieldCheck } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors, fonts } from '../../styling/theme';
+import { fonts, type Colors } from '../../styling/theme';
+import { useTheme, useThemedStyles } from '../../styling/useTheme';
 import { useUser } from '../../storage/userStorage';
 
 export default function HomeHeader() {
+  const { colors } = useTheme();
+  const styles = useThemedStyles(makeStyles);
   const displayName = useUser((state) => state.profile.displayName ?? '');
   const hour = new Date().getHours();
   const timeOfDay = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
@@ -16,7 +19,7 @@ export default function HomeHeader() {
     <View style={styles.container}>
       <View style={styles.topRow}>
         <View style={styles.brand}>
-          <Compass color={colors.primaryDark} size={20} strokeWidth={2} />
+          <Compass color={colors.text} size={20} strokeWidth={2} />
           <Text style={styles.brandText}>inner hero</Text>
         </View>
         <View style={styles.deviceStatus}>
@@ -40,7 +43,7 @@ export default function HomeHeader() {
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   container: {
     marginBottom: 24,
   },
@@ -92,7 +95,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   greeting: {
-    color: colors.primary,
+    color: colors.accent,
     fontFamily: fonts.handwriting,
     fontSize: 26,
     marginBottom: 4,

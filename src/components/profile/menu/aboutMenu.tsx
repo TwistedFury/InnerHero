@@ -1,5 +1,6 @@
 import { Modal, View, Pressable, Text, ScrollView, StyleSheet } from 'react-native';
-import { fonts, colors } from '../../../styling/theme';
+import { fonts, type Colors } from '../../../styling/theme';
+import { useThemedStyles } from '../../../styling/useTheme';
 
 import HelpLinks from '../helpLinks';
 
@@ -67,6 +68,7 @@ export default function AboutModal({
   isAboutVisible: boolean;
   setIsAboutVisible: (visible: boolean) => void;
 }) {
+  const styles = useThemedStyles(makeStyles);
   return (
     <Modal
       visible={isAboutVisible}
@@ -120,7 +122,7 @@ export default function AboutModal({
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (colors: Colors) => StyleSheet.create({
   page: {
     backgroundColor: colors.bg,
     flex: 1,
