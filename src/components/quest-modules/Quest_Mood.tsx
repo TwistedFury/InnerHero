@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Svg, { Circle, Path } from 'react-native-svg';
 import Animated, {
@@ -20,6 +20,8 @@ type QuestProps = {
   onChange: (answer: number) => void;
   calm?: boolean; // dark, glowing version (used by calm quests)
 };
+
+const MIN_DOT_GAP = 4; // smallest space between circles in the calm scale
 
 const LABELS = [
   'Awful', 'Really low', 'Low', 'Down', 'Meh', 'Okay',
@@ -66,6 +68,12 @@ export default function QuestMood({ value, onChange, calm }: QuestProps) {
     );
   }, [selected, calm, pop]);
 
+  // Calm version: measure the row, then make every circle the same whole-number size
+  // and spread the leftover pixels evenly (flex sizing left uneven gaps, e.g. between 1 and 2)
+  const [rowWidth, setRowWidth] = useState(0);
+  const dotSize =
+    calm && rowWidth > 0 ? Math.floor((rowWidth - MIN_DOT_GAP * (LABELS.length - 1)) / LABELS.length) : undefined;
+
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
 
   const label = selected !== undefined ? `${selected} – ${LABELS[selected]}` : 'How are you feeling?';
@@ -101,10 +109,14 @@ export default function QuestMood({ value, onChange, calm }: QuestProps) {
         )}
       </View>
 
-      <View style={styles.row}>
+      <View
+        style={[styles.row, calm && styles.calmRow]}
+        onLayout={(event: LayoutChangeEvent) => setRowWidth(event.nativeEvent.layout.width)}
+      >
         {LABELS.map((_, number) => (
           <Pressable
             key={number}
+            hitSlop={calm ? { top: 10, bottom: 10 } : undefined} // taller tap area without changing the look
             onPress={() => {
               if (calm) Haptics.selectionAsync();
               onChange(number);
@@ -115,6 +127,14 @@ export default function QuestMood({ value, onChange, calm }: QuestProps) {
             style={[
               styles.choice,
               calm && styles.calmChoice,
+              dotSize !== undefined && {
+                flexGrow: 0,
+                flexShrink: 0,
+                flexBasis: 'auto',
+                width: dotSize,
+                height: dotSize,
+                aspectRatio: undefined,
+              },
               selected === number && { backgroundColor: moodColors[number], borderColor: moodColors[number] },
             ]}
           >
@@ -151,6 +171,7 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   label: { color: colors.text, fontSize: 18, fontWeight: '700' },
   calmLabel: { color: colors.onDark, fontFamily: fonts.serif, fontSize: 20, marginTop: 6 },
   row: { flexDirection: 'row', gap: 4 },
+  calmRow: { gap: 0, justifyContent: 'space-between' },
   choice: {
     flex: 1,
     alignItems: 'center',
