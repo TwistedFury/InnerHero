@@ -5,5 +5,5 @@ export function getMilestoneById(id: string) {
 }
 
 export function getMilestonesForQuest(questId: string) {
-  return milestones.filter((m) => m.required_quests.includes(questId));
+  return milestones.filter((m) => (m.required_quests as string[]).includes(questId));
 }

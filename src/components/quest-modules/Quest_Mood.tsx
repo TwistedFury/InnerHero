@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import Svg, { Circle, Path } from 'react-native-svg';
@@ -20,8 +20,6 @@ type QuestProps = {
   onChange: (answer: number) => void;
   calm?: boolean; // dark, glowing version (used by calm quests)
 };
-
-const MIN_DOT_GAP = 4; // smallest space between circles in the calm scale
 
 const LABELS = [
   'Awful', 'Really low', 'Low', 'Down', 'Meh', 'Okay',
@@ -68,11 +66,28 @@ export default function QuestMood({ value, onChange, calm }: QuestProps) {
     );
   }, [selected, calm, pop]);
 
-  // Calm version: measure the row, then make every circle the same whole-number size
-  // and spread the leftover pixels evenly (flex sizing left uneven gaps, e.g. between 1 and 2)
-  const [rowWidth, setRowWidth] = useState(0);
-  const dotSize =
-    calm && rowWidth > 0 ? Math.floor((rowWidth - MIN_DOT_GAP * (LABELS.length - 1)) / LABELS.length) : undefined;
+  // Calm version: the whole strip is one touch target. Put a finger anywhere on it and
+  // slide, and the number under your finger is chosen. (The circles themselves ignore touches.)
+  const [scaleWidth, setScaleWidth] = useState(0);
+  const stripLeft = useRef(0); // where the strip's left edge sits on the screen
+  const lastPicked = useRef<number | undefined>(selected);
+  useEffect(() => {
+    lastPicked.current = selected;
+  }, [selected]);
+
+  const choose = (index: number) => {
+    if (index === lastPicked.current) return;
+    lastPicked.current = index;
+    Haptics.selectionAsync(); // a little tick for every number you slide across
+    onChange(index);
+  };
+
+  // x = how far along the strip the finger is (0 = left edge)
+  const chooseAt = (x: number) => {
+    if (scaleWidth <= 0) return;
+    const index = Math.floor((x / scaleWidth) * LABELS.length);
+    choose(Math.min(LABELS.length - 1, Math.max(0, index)));
+  };
 
   const popStyle = useAnimatedStyle(() => ({ transform: [{ scale: pop.value }] }));
 
@@ -109,51 +124,67 @@ export default function QuestMood({ value, onChange, calm }: QuestProps) {
         )}
       </View>
 
-      <View
-        style={[styles.row, calm && styles.calmRow]}
-        onLayout={(event: LayoutChangeEvent) => setRowWidth(event.nativeEvent.layout.width)}
-      >
-        {LABELS.map((_, number) => (
-          <Pressable
-            key={number}
-            hitSlop={calm ? { top: 10, bottom: 10 } : undefined} // taller tap area without changing the look
-            onPress={() => {
-              if (calm) Haptics.selectionAsync();
-              onChange(number);
-            }}
-            accessibilityRole="radio"
-            accessibilityLabel={`${number} out of 10, ${LABELS[number]}`}
-            accessibilityState={{ selected: selected === number }}
-            style={[
-              styles.choice,
-              calm && styles.calmChoice,
-              dotSize !== undefined && {
-                flexGrow: 0,
-                flexShrink: 0,
-                flexBasis: 'auto',
-                width: dotSize,
-                height: dotSize,
-                aspectRatio: undefined,
-              },
-              selected === number && { backgroundColor: moodColors[number], borderColor: moodColors[number] },
-            ]}
-          >
-            <Text
-              style={
-                selected === number
-                  ? calm
-                    ? styles.calmChoiceTextSelected
-                    : styles.choiceTextSelected
-                  : calm
-                    ? styles.calmChoiceText
-                    : styles.choiceText
-              }
+      {calm ? (
+        <View
+          accessible
+          accessibilityRole="adjustable"
+          accessibilityLabel="Mood, 0 to 10"
+          accessibilityValue={{ min: 0, max: 10, now: selected, text: label }}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={(event) => {
+            const step = event.nativeEvent.actionName === 'increment' ? 1 : -1;
+            choose(Math.min(10, Math.max(0, (selected ?? 5) + step)));
+          }}
+          onLayout={(event: LayoutChangeEvent) => setScaleWidth(event.nativeEvent.layout.width)}
+          onStartShouldSetResponder={() => true}
+          onMoveShouldSetResponder={() => true}
+          onResponderTerminationRequest={() => false} // keep the drag even if the page tries to scroll
+          onResponderGrant={(event) => {
+            const { locationX, pageX } = event.nativeEvent;
+            stripLeft.current = pageX - locationX; // remember where the strip starts on screen
+            chooseAt(locationX);
+          }}
+          // measured from the screen, so it keeps working if your finger wanders above or below the strip
+          onResponderMove={(event) => chooseAt(event.nativeEvent.pageX - stripLeft.current)}
+          style={styles.scrubArea}
+        >
+          {/* pointerEvents none: touches land on the strip above, so x is measured along the whole strip */}
+          <View pointerEvents="none" style={styles.row}>
+            {LABELS.map((_, number) => (
+              <View
+                key={number}
+                style={[
+                  styles.choice,
+                  styles.calmChoice,
+                  selected === number && { backgroundColor: moodColors[number], borderColor: moodColors[number] },
+                ]}
+              >
+                <Text style={selected === number ? styles.calmChoiceTextSelected : styles.calmChoiceText}>
+                  {number}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      ) : (
+        <View style={styles.row}>
+          {LABELS.map((_, number) => (
+            <Pressable
+              key={number}
+              onPress={() => onChange(number)}
+              accessibilityRole="radio"
+              accessibilityLabel={`${number} out of 10, ${LABELS[number]}`}
+              accessibilityState={{ selected: selected === number }}
+              style={[
+                styles.choice,
+                selected === number && { backgroundColor: moodColors[number], borderColor: moodColors[number] },
+              ]}
             >
-              {number}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+              <Text style={selected === number ? styles.choiceTextSelected : styles.choiceText}>{number}</Text>
+            </Pressable>
+          ))}
+        </View>
+      )}
 
       <View style={styles.endLabels}>
         <Text style={calm ? styles.calmEndText : styles.endText}>Low</Text>
@@ -171,7 +202,8 @@ const makeStyles = (colors: Colors) => StyleSheet.create({
   label: { color: colors.text, fontSize: 18, fontWeight: '700' },
   calmLabel: { color: colors.onDark, fontFamily: fonts.serif, fontSize: 20, marginTop: 6 },
   row: { flexDirection: 'row', gap: 4 },
-  calmRow: { gap: 0, justifyContent: 'space-between' },
+  // taller than it looks: extra padding up and down makes the strip easy to land on, margin cancels it out
+  scrubArea: { paddingVertical: 14, marginVertical: -14 },
   choice: {
     flex: 1,
     alignItems: 'center',

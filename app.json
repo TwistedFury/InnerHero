@@ -9,7 +9,7 @@
     "ios": {
       "supportsTablet": true
     },
-    "scheme": "app-scheme",
+    "scheme": "innerhero",
     "experiments": {
       "typedRoutes": true
     },
@@ -21,7 +21,7 @@
         "monochromeImage": "./assets/ih-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.anonymous.InnerHero"
+      "package": "com.twistedfury.innerhero"
     },
     "web": {
       "favicon": "./assets/favicon.png"
